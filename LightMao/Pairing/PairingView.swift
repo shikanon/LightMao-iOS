@@ -162,7 +162,8 @@ struct PairingView: View {
                 }
                 .accessibilityIdentifier("pair.paste")
             }
-            .font(.subheadline.weight(.medium))
+            .font(.subheadline.weight(.semibold))
+            .tint(scheme == .dark ? .accentColor : Color(red: 0.035, green: 0.25, blue: 0.75))
         }
         .disabled(model.pairing || decoding)
     }

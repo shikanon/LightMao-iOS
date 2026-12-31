@@ -59,12 +59,18 @@ struct MessagesView: View {
                             .font(.footnote).foregroundStyle(Color.supporting).frame(maxWidth: .infinity)
                     }
                     Color.clear.frame(height: 1).id("latest")
+                        // Track the marker rather than every scroll offset. This
+                        // also keeps manual reading and jump-to-latest on iOS 17.
+                        .onGeometryChange(for: Bool.self) { marker in
+                            guard let viewport = marker.bounds(of: .scrollView(axis: .vertical)) else { return true }
+                            return marker.size.height - viewport.maxY < 92
+                        } action: { following = $0 }
                 }
                 .padding(.horizontal, 18).padding(.top, 18)
                 .frame(maxWidth: 780)
                 .frame(maxWidth: .infinity)
             }
-            .modifier(FollowScrolling(following: $following))
+            .modifier(InitialScrollAnchor())
             .scrollDismissesKeyboard(.interactively)
             .refreshable { chat.refresh() }
             .overlay(alignment: .bottom) {
@@ -143,16 +149,12 @@ struct MessagesView: View {
     }
 }
 
-private struct FollowScrolling: ViewModifier {
-    @Binding var following: Bool
+private struct InitialScrollAnchor: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 18, *) {
             content
                 .defaultScrollAnchor(.bottom, for: .initialOffset)
                 .defaultScrollAnchor(.top, for: .alignment)
-                .onScrollGeometryChange(for: Bool.self) { geometry in
-                    geometry.contentSize.height - geometry.visibleRect.maxY < 92
-                } action: { _, nearEnd in following = nearEnd }
         } else {
             content.defaultScrollAnchor(.bottom)
         }

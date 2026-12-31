@@ -33,9 +33,15 @@ extension LightMaoUITests {
                 XCTAssertTrue(play.wait(for: \.label, toEqual: "暂停", timeout: 3))
                 let elapsed = app.staticTexts["audio.elapsed"].firstMatch
                 XCTAssertTrue(elapsed.waitForExistence(timeout: 3))
-                XCTAssertNotEqual(elapsed.label, "0:00")
+                let advanced = expectation(for: NSPredicate(format: "label != '0:00'"), evaluatedWith: elapsed)
+                await fulfillment(of: [advanced], timeout: 4)
                 tap("audio.play")
                 XCTAssertTrue(play.wait(for: \.label, toEqual: "播放", timeout: 2))
+                // ±15 seconds must clamp to the bounds of the 12-second sample.
+                tap("前进 15 秒")
+                XCTAssertTrue(elapsed.wait(for: \.label, toEqual: "0:12", timeout: 2))
+                tap("后退 15 秒")
+                XCTAssertTrue(elapsed.wait(for: \.label, toEqual: "0:00", timeout: 2))
             }
             tap("close.sheet")
         }
